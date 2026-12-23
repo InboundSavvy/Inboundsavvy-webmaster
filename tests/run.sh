@@ -6,8 +6,9 @@
 # is /bin/bash on a Mac and the bash:3.2 docker image elsewhere. When neither
 # is there the suite fails: an untested bash 3.2 is not a pass.
 #
-# Each test gets its own folder with an empty HOME, and curl is a stub, so
-# nothing here touches the network or your own ~/.claude. Tokens are made up.
+# Each test gets its own folder with an empty HOME, and curl is a stub, so no
+# test touches the network or your own ~/.claude. Tokens are made up. The first
+# run may pull the bash:3.2 image before the tests start.
 #
 # INSTALL_SH=/path/to/other/install.sh tests another copy of the script.
 # JOBS=1 runs the tests one at a time; the default is 4 at once.
