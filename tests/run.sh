@@ -10,6 +10,7 @@
 # nothing here touches the network or your own ~/.claude. Tokens are made up.
 #
 # INSTALL_SH=/path/to/other/install.sh tests another copy of the script.
+# JOBS=1 runs the tests one at a time; the default is 4 at once.
 
 set -u
 
@@ -17,6 +18,7 @@ TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_SH="${INSTALL_SH:-$TESTS_DIR/../install.sh}"
 TOKEN="is_mcp_madeup0123456789"
 DOCKER_IMAGE="bash:3.2"
+JOBS="${JOBS:-4}"
 RAW_SKILL_URL="https://raw.githubusercontent.com/InboundSavvy/Inboundsavvy-webmaster/main/SKILL.md"
 
 ROOT="$(mktemp -d "${TMPDIR:-/tmp}/install-sh-tests.XXXXXX")" || exit 1
@@ -320,22 +322,50 @@ test_piped_update_needs_no_terminal() {
 PASSED=0
 FAILED=0
 
+# A test that dies before its end leaves no "finished" file, and that is a failure.
+run_one() {
+  new_case "$1"
+  "$1"
+  : > "$CASE/finished"
+}
+
+report() {
+  CASE="$ROOT/$MODE-$1"
+  if [ -e "$CASE/finished" ] && [ ! -s "$CASE/failures" ]; then
+    PASSED=$((PASSED + 1))
+    echo "ok     $1 [$MODE]"
+    return
+  fi
+  FAILED=$((FAILED + 1))
+  echo "FAILED $1 [$MODE]"
+  [ -e "$CASE/finished" ] || echo "    the test did not reach its end"
+  sed 's/^/    /' "$CASE/failures"
+  echo "    last output:"
+  tail -n 5 "$CASE/out" | sed 's/^/    | /'
+  echo ""
+}
+
+# Tests share nothing, so JOBS of them run at once. In batches: bash 3.2 has no
+# `wait -n`.
 run_all() {
-  local name
+  local name batch="" count=0
   for name in $TESTS; do
-    new_case "$name"
-    "$name"
-    if [ -s "$CASE/failures" ]; then
-      FAILED=$((FAILED + 1))
-      echo "FAILED $name [$MODE]"
-      sed 's/^/    /' "$CASE/failures"
-      echo "    last output:"
-      tail -n 5 "$CASE/out" | sed 's/^/    | /'
-    else
-      PASSED=$((PASSED + 1))
-      echo "ok     $name [$MODE]"
+    run_one "$name" &
+    batch="$batch $name"
+    count=$((count + 1))
+    if [ "$count" -eq "$JOBS" ]; then
+      finish_batch "$batch"
+      batch=""
+      count=0
     fi
   done
+  finish_batch "$batch"
+}
+
+finish_batch() {
+  local name
+  wait
+  for name in $1; do report "$name"; done
 }
 
 ALL_TESTS="$(sed -n 's/^\(test_[a-z0-9_]*\)() {$/\1/p' "${BASH_SOURCE[0]}")"
