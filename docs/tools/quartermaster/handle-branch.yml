@@ -1,0 +1,20 @@
+# docs/tools/quartermaster/handle-branch.yml for InboundSavvy/Inboundsavvy-webmaster: how handle-branch finishes branches of this repo.
+# Written by Quartermaster from the answers given on the run page.
+# target:   # not set: beta when the repo has it, else its default branch
+review:
+  # class:   # not set: Quartermaster's settings decide; ai, or human (AI, then the human pair)
+# deploy:   # none: nothing is deployed. Add an environment named like the target, e.g.
+#   main: {commands: ["./deploy.sh"], release: human}   # human: a person runs them
+qa:
+  # command:   # none; the check run on the merge commit after a merge
+tests:
+  command: "bash tests/run.sh"   # the repo's own suite, run on the branch before its pull request (rung 2)
+release:
+  promote: never   # never; automatic: Quartermaster promotes; human: a person does
+  # to:   # not set: the repo's default branch
+docs:
+  changelog: "CHANGELOG.md"   # the change log a run updates
+  spec: ["docs/tools/leanspecs/product.json", "leanspecs/product.json", ".leanspecs/product.json"]   # the files that count as the spec
+budget:
+  review_rounds: 3   # AI review rounds before it asks you
+  wall_clock_hours: 24   # hours of automated work before it asks you
