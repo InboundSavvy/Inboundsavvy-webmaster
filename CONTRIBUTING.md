@@ -4,8 +4,8 @@ SKILL.md is not documentation. It is instruction an AI agent follows literally
 against a customer's live website, loaded into context every session.
 
 Two consequences: a wrong sentence breaks a real site, and every line is paid for
-on every run. There is no test suite and no CI. Review is the only thing between
-a bad sentence and a customer.
+on every run. No test reads SKILL.md and there is no CI. Review is the only thing
+between a bad sentence and a customer.
 
 ## The rule goes in the file. The story goes in the PR description.
 
@@ -75,6 +75,19 @@ inside an unrelated PR about photography, by whoever happened to notice.
 A workaround written here applies to every site forever and makes the bug
 permanent. If one has to ship before the fix lands, mark it temporary and link
 the issue that deletes it.
+
+## Test install.sh
+
+```bash
+bash tests/run.sh
+```
+
+It needs bash, git and python3, and runs every test twice: under your own bash and
+under bash 3.2, the version macOS ships. On Linux bash 3.2 comes from the
+`bash:3.2` docker image; with no docker the suite fails rather than skip it. Name
+a test to run it alone: `bash tests/run.sh test_gitignore_is_created`.
+
+A change to `install.sh` comes with a test you saw fail first. Use made-up tokens.
 
 ## Practical
 

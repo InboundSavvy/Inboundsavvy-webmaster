@@ -96,9 +96,21 @@ if [ -f .mcp.json ]; then
 fi
 
 # Full install path
+
+# Answers are read from fd 3. Under `curl ... | bash` stdin is this script, so
+# a plain `read` would take the next line of code as the token: ask the terminal.
+if [ -n "${BASH_SOURCE[0]:-}" ]; then
+  exec 3<&0
+elif (: < /dev/tty) 2>/dev/null; then
+  exec 3< /dev/tty
+else
+  echo "Error: no terminal to ask for your token on. Run this in a terminal, or run install.sh from a clone." >&2
+  exit 1
+fi
+
 if [ -z "$SERVER_NAME" ]; then
   printf "Primary website domain (for MCP server name, e.g. acmestudio.com): "
-  read -r PRIMARY_DOMAIN
+  read -r PRIMARY_DOMAIN <&3 || true
   if [ -n "$PRIMARY_DOMAIN" ]; then
     SERVER_NAME="$(sanitize_domain_name "$PRIMARY_DOMAIN")"
   else
@@ -120,11 +132,18 @@ echo ""
 
 # Prompt for token without echoing it
 printf "Paste your InboundSavvy MCP token (input hidden): "
-read -rs MCP_TOKEN
+read -rs MCP_TOKEN <&3 || true
 echo ""
 
 if [ -z "$MCP_TOKEN" ]; then
   echo "Error: no token provided. Aborting." >&2
+  exit 1
+fi
+
+# Only the characters a bearer token may hold: anything else is a bad paste,
+# and a quote or backslash would make .mcp.json invalid JSON.
+if [[ "$MCP_TOKEN" =~ [^A-Za-z0-9._~+/=-] ]]; then
+  echo "Error: the token holds a character no token has, such as a space or a quote. Copy it again." >&2
   exit 1
 fi
 
@@ -151,6 +170,10 @@ echo "✓ .mcp.json written to current directory"
 # Add to .gitignore
 GITIGNORE_ENTRIES=(".mcp.json" "is_mcp_*")
 if [ -f .gitignore ]; then
+  # Without a final newline the first entry would join the last line.
+  if [ -n "$(tail -c 1 .gitignore)" ]; then
+    echo "" >> .gitignore
+  fi
   for entry in "${GITIGNORE_ENTRIES[@]}"; do
     if ! grep -qxF "$entry" .gitignore; then
       echo "$entry" >> .gitignore
