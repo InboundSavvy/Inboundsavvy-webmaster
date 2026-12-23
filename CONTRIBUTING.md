@@ -87,6 +87,9 @@ under bash 3.2, the version macOS ships. On Linux bash 3.2 comes from the
 `bash:3.2` docker image; with no docker the suite fails rather than skip it. Name
 a test to run it alone: `bash tests/run.sh test_gitignore_is_created`.
 
+Quartermaster's test runs get no Docker socket, so they run the same command
+inside `tests/Dockerfile`, which holds both bash versions.
+
 A change to `install.sh` comes with a test you saw fail first. Use made-up tokens.
 
 ## Practical

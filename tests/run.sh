@@ -3,8 +3,9 @@
 #
 # Needs bash, git and python3 (standard library only). Every test runs twice:
 # under the bash on PATH, and under bash 3.2, the version macOS ships. Bash 3.2
-# is /bin/bash on a Mac and the bash:3.2 docker image elsewhere. When neither
-# is there the suite fails: an untested bash 3.2 is not a pass.
+# is /bin/bash on a Mac, /usr/local/bin/bash in tests/Dockerfile and the
+# bash:3.2 docker image elsewhere. When none is there the suite fails: an
+# untested bash 3.2 is not a pass.
 #
 # Each test gets its own folder with an empty HOME, and curl is a stub, so no
 # test touches the network or your own ~/.claude. Tokens are made up. The first
@@ -383,9 +384,16 @@ RUNNER="$(command -v bash)"
 run_all
 
 MODE="bash-3.2"
-# shellcheck disable=SC2016
-if [ "$(/bin/bash -c 'echo "${BASH_VERSION%.*}"' 2>/dev/null)" = "3.2" ]; then
-  RUNNER="/bin/bash"
+LOCAL_BASH32=""
+for candidate in /bin/bash /usr/local/bin/bash; do
+  # shellcheck disable=SC2016
+  if [ "$("$candidate" -c 'echo "${BASH_VERSION%.*}"' 2>/dev/null)" = "3.2" ]; then
+    LOCAL_BASH32="$candidate"
+    break
+  fi
+done
+if [ -n "$LOCAL_BASH32" ]; then
+  RUNNER="$LOCAL_BASH32"
   run_all
 elif docker image inspect "$DOCKER_IMAGE" > /dev/null 2>&1 || docker pull -q "$DOCKER_IMAGE"; then
   RUNNER="docker"
@@ -393,7 +401,7 @@ elif docker image inspect "$DOCKER_IMAGE" > /dev/null 2>&1 || docker pull -q "$D
 else
   FAILED=$((FAILED + 1))
   echo "FAILED bash_3_2_is_available"
-  echo "    /bin/bash is not 3.2 and the docker image $DOCKER_IMAGE cannot be had"
+  echo "    no local bash is 3.2 and the docker image $DOCKER_IMAGE cannot be had"
 fi
 
 echo ""
