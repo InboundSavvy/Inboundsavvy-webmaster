@@ -16,6 +16,11 @@
 
 set -u
 
+# A git hook exports GIT_DIR and GIT_INDEX_FILE: without this, the tests' own
+# git calls would write into the repository being committed.
+# shellcheck disable=SC2046
+unset $(git rev-parse --local-env-vars)
+
 TESTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INSTALL_SH="${INSTALL_SH:-$TESTS_DIR/../install.sh}"
 TOKEN="is_mcp_madeup0123456789"
@@ -262,6 +267,24 @@ test_git_does_not_add_the_token() {
   git -C "$WS" ls-files > "$CASE/added"
   echo ".gitignore" > "$CASE/want-added"
   assert_same "$CASE/want-added" "$CASE/added"
+}
+
+# A git hook in a linked worktree exports these; the suite's own git calls must
+# not follow them into the repository being committed.
+test_git_variables_from_a_hook_are_ignored() {
+  local repo="$CASE/hooked"
+  git init -q "$repo"
+  echo "staged work" > "$repo/file"
+  git -C "$repo" add file
+  git -C "$repo" ls-files --stage > "$CASE/want-index"
+  cp "$repo/.git/config" "$CASE/want-config"
+  GIT_DIR="$repo/.git" GIT_INDEX_FILE="$repo/.git/index" \
+    bash "$TESTS_DIR/run.sh" test_git_does_not_add_the_token > "$CASE/out" 2>&1
+  STATUS=$?
+  assert_ok "suite run from a hook"
+  git -C "$repo" ls-files --stage > "$CASE/index"
+  assert_same "$CASE/want-index" "$CASE/index"
+  assert_same "$CASE/want-config" "$repo/.git/config"
 }
 
 test_update_leaves_the_config_unchanged() {
