@@ -46,7 +46,7 @@ Log in to your InboundSavvy CMS â†’ **select the website you want to work on** â
 curl -fsSL https://raw.githubusercontent.com/InboundSavvy/Inboundsavvy-webmaster/main/install.sh | bash -s -- --domain acmestudio.com
 ```
 
-The installer prompts for your token (hidden input), writes `.mcp.json` in the current directory using a domain-based MCP server name such as `inboundsavvy_acmestudio.com`, adds `.mcp.json` to `.gitignore`, and installs the skill at `~/.claude/skills/inboundsavvy-webmaster/`.
+Run it in a terminal: the installer prompts there for your token (hidden input), writes `.mcp.json` in the current directory using a domain-based MCP server name such as `inboundsavvy_acmestudio.com`, adds `.mcp.json` to `.gitignore`, and installs the skill at `~/.claude/skills/inboundsavvy-webmaster/`.
 
 Or run from a local clone instead:
 ```bash
